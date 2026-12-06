@@ -5,6 +5,16 @@ All notable changes to boardkit are recorded here. Releases follow
 
 ## Unreleased
 
+### Fixes
+- `board auth login` shows its code and link at once when an agent runs it.
+  The line was buffered when stdout is not a terminal, so the agent waited
+  in silence while the user saw nothing.
+- The missing-credential error and the `board` skill now say the agent runs
+  the sign-in itself and relays the code to the user, who only approves it on
+  GitHub. The user's own terminal need not have `board`.
+- The README says to install through one marketplace only, and gives a short
+  path for joining a board that already exists.
+
 ## 0.5.3 — 2026-11-20
 
 ### Fixes
