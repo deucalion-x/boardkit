@@ -46,6 +46,13 @@ has neither — in a few seconds, into `~/.cache/boardkit`. It needs only bash
 and curl. The plugin updates itself like any other, skills and command
 together, so nothing is installed or committed per repository.
 
+The plugin also gives you `board` in your own terminal: when Claude Code
+starts, it writes `~/.local/bin/board`, which always runs the plugin's newest
+release and so follows every update. As a package manager would, it writes
+nothing when a `board` is already there or elsewhere on PATH. Delete the file
+to remove it, or run `board self link` to write it by hand. `board doctor` says
+when `~/.local/bin` is not on PATH.
+
 The same commands work from a terminal as `claude plugin marketplace add …`
 and `claude plugin install …`, for an editor where `/plugin` is not offered.
 

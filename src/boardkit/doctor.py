@@ -51,14 +51,39 @@ def user_roots() -> list[pathlib.Path]:
     return roots
 
 
+LINK_MARK = "# boardkit plugin link"
+
+# Version-free on purpose: the plugin keeps each release in a folder named
+# after it, so a link to one breaks at the next update. This picks the highest
+# version on every run, the same release Claude Code runs.
+LINK = """#!/bin/sh
+LINK_MARK: `board` from the Claude Code plugin's newest release.
+# Written by `board self link`; delete this file to remove it.
+latest=$(ls -d "$HOME"/.claude/plugins/cache/*/boardkit/*/scripts/board 2>/dev/null \\
+  | awk -F/ '{split($(NF-2), v, "."); printf "%09d%09d%09d %s\\n", v[1], v[2], v[3], $0}' \\
+  | sort | tail -1 | cut -d' ' -f2-)
+if [ -z "$latest" ]; then
+  echo "board: the boardkit plugin is not installed in Claude Code." >&2
+  exit 1
+fi
+exec "$latest" "$@"
+""".replace("LINK_MARK", LINK_MARK)
+
+
+def head(path: pathlib.Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore")[:200]
+    except OSError:
+        return ""
+
+
 def kind(path: pathlib.Path) -> str:
     text = str(path)
     if "/.claude/plugins/" in text:
         return "Claude Code plugin"
-    try:
-        ours = "# boardkit install.sh" in path.read_text(encoding="utf-8", errors="ignore")[:200]
-    except OSError:
-        ours = False
+    if LINK_MARK in head(path):
+        return "plugin link"
+    ours = "# boardkit install.sh" in head(path)
     if ours or text.startswith(str(fallback_home())):
         return "install.sh"
     if "/uv/tools/" in text:
@@ -117,7 +142,8 @@ def findings(repo: pathlib.Path | None) -> list[str]:
                         "beyond the coding identity. Run `gh auth logout`, and sign in "
                         "only for an admin task; the README's \"Protecting the "
                         "personal login\" gives stronger ways.")
-    found = boards()
+    # The plugin link only forwards to the plugin, so it is not a second board.
+    found = [(link, real) for link, real in boards() if kind(real) != "plugin link"]
     if not found:
         problems.append("no `board` on PATH. Install the plugin, or run install.sh "
                         "and put its bin directory on PATH.")
@@ -125,6 +151,14 @@ def findings(repo: pathlib.Path | None) -> list[str]:
         listed = "; ".join(f"{link} ({kind(real)})" for link, real in found)
         problems.append(f"{len(found)} `board` commands on PATH, the first wins: {listed}. "
                         f"Remove all but one; a uv one goes with `uv tool uninstall boardkit`.")
+    linked = link_path()
+    if LINK_MARK in head(linked) and not any(
+            pathlib.Path(d or ".") == linked.parent
+            for d in os.environ.get("PATH", "").split(os.pathsep)):
+        problems.append(f"{linked} gives you `board` in your own terminal, but "
+                        f"{linked.parent} is not on PATH. Add "
+                        f'`export PATH="{linked.parent}:$PATH"` to ~/.zshrc '
+                        f"(or your shell's profile).")
     for root in user_roots():
         for path in stale_skills(root):
             problems.append(f"{path} was written by another boardkit than this one. "
@@ -195,3 +229,46 @@ def update(args: list[str]) -> int:
                   "update from here. Run install.sh from the boardkit repository.")
         return 1
     return subprocess.run(["bash", str(script), *args[:1]], check=False).returncode
+
+
+def link_path() -> pathlib.Path:
+    return pathlib.Path(os.environ.get("BOARDKIT_BIN") or home() / ".local" / "bin") / "board"
+
+
+def link(if_missing: bool = False) -> int:
+    """Put the plugin's `board` on the person's own PATH, at a path that does
+    not change when the plugin updates.
+
+    With `if_missing`, as the plugin's session hook runs it: say nothing, and
+    write only when there is no `board` at that path (a link, even a broken
+    one, counts) and none on PATH but the plugin's own, as a package manager
+    will not replace a command it did not install."""
+    if not plugin_installed():
+        if not if_missing:
+            print("The boardkit plugin is not installed in Claude Code, so there is "
+                  "nothing to link. Without Claude Code, use install.sh.")
+        return 1
+    path = link_path()
+    taken = path.exists() or path.is_symlink()
+    if if_missing:
+        others = [real for _, real in boards()
+                  if kind(real) not in ("Claude Code plugin", "plugin link")]
+        if taken or others:
+            return 0
+    if taken and (path.is_symlink() or LINK_MARK not in head(path)):
+        print(f"{path} exists and was not written by `board self link`; left as it is. "
+              f"Remove it first if it is an older board.")
+        return 1
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(LINK, encoding="utf-8")
+    path.chmod(0o755)
+    if if_missing:
+        return 0
+    print(f"Linked {path}: it runs the plugin's newest board, and follows each update.")
+    on_path = any(pathlib.Path(d or ".") == path.parent
+                  for d in os.environ.get("PATH", "").split(os.pathsep))
+    if not on_path:
+        print(f"{path.parent} is not on your PATH. Add this line to ~/.zshrc "
+              f"(or your shell's profile), then open a new terminal:\n"
+              f'  export PATH="{path.parent}:$PATH"')
+    return 0

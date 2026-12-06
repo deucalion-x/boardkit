@@ -165,3 +165,103 @@ def test_board_mentions_problems_once_a_day_on_stderr(home, monkeypatch, capsys,
 def test_the_install_script_is_valid_bash():
     subprocess.run(["bash", "-n", str(ROOT / "install.sh")], check=True)
     assert GENERATED in shipped("board")
+
+
+def fake_plugin(home: pathlib.Path, version: str, market: str = "novatix-skills") -> None:
+    scripts = home / ".claude/plugins/cache" / market / "boardkit" / version / "scripts"
+    scripts.mkdir(parents=True)
+    board = scripts / "board"
+    board.write_text(f'#!/bin/sh\necho "{version} $*"\n')
+    board.chmod(0o755)
+
+
+def test_self_link_runs_the_plugins_newest_board_and_follows_updates(home, monkeypatch):
+    fake_plugin(home, "0.5.3")
+    fake_plugin(home, "0.4.12", market="boardkit")
+    assert doctor.link() == 0
+    link = home / ".local/bin/board"
+    env = {**os.environ, "HOME": str(home)}
+
+    def run() -> str:
+        return subprocess.run([str(link), "sync"], env=env, capture_output=True,
+                              text=True, check=True).stdout.strip()
+
+    assert run() == "0.5.3 sync"
+    fake_plugin(home, "0.5.10")
+    assert run() == "0.5.10 sync"
+
+
+def test_self_link_says_how_to_reach_it_when_its_folder_is_not_on_path(home, monkeypatch, capsys):
+    fake_plugin(home, "0.5.3")
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    assert doctor.link() == 0
+    assert 'export PATH="' in capsys.readouterr().out
+
+
+def test_self_link_leaves_a_board_it_did_not_write(home, capsys):
+    fake_plugin(home, "0.5.3")
+    other = home / ".local/bin/board"
+    other.parent.mkdir(parents=True)
+    other.write_text("#!/bin/sh\necho mine\n")
+    assert doctor.link() == 1
+    assert other.read_text() == "#!/bin/sh\necho mine\n"
+
+
+def test_self_link_needs_the_plugin(home):
+    assert doctor.link() == 1
+    assert not (home / ".local/bin/board").exists()
+
+
+def test_doctor_does_not_count_the_plugin_link_as_a_second_board(home, monkeypatch):
+    fake_plugin(home, "0.5.3")
+    doctor.link()
+    scripts = home / ".claude/plugins/cache/novatix-skills/boardkit/0.5.3/scripts"
+    monkeypatch.setenv("PATH", f"{scripts}:{home / '.local/bin'}:/usr/bin:/bin")
+    assert not any("commands on PATH" in p for p in doctor.findings(None))
+
+
+def test_the_session_hook_links_only_when_nothing_is_there(home, monkeypatch, capsys):
+    fake_plugin(home, "0.5.3")
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    assert doctor.link(if_missing=True) == 0
+    assert doctor.LINK_MARK in (home / ".local/bin/board").read_text()
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("existing", ["file", "symlink", "broken symlink"])
+def test_nothing_already_at_the_path_is_overwritten(home, monkeypatch, tmp_path, existing):
+    fake_plugin(home, "0.5.3")
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    path = home / ".local/bin/board"
+    path.parent.mkdir(parents=True)
+    target = tmp_path / "elsewhere"
+    if existing == "file":
+        path.write_text("#!/bin/sh\necho mine\n")
+    else:
+        if existing == "symlink":
+            target.write_text("#!/bin/sh\necho mine\n")
+        path.symlink_to(target)
+    for if_missing in (True, False):
+        doctor.link(if_missing=if_missing)
+        assert path.is_symlink() == (existing != "file")
+        if existing != "broken symlink":
+            assert path.read_text() == "#!/bin/sh\necho mine\n"
+    assert existing != "broken symlink" or not target.exists()
+
+
+def test_the_session_hook_stays_away_when_another_board_is_on_path(home, monkeypatch, tmp_path):
+    fake_plugin(home, "0.5.3")
+    other = tmp_path / "otherbin"
+    other.mkdir()
+    (other / "board").write_text("#!/bin/sh\n")
+    (other / "board").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{other}:/usr/bin:/bin")
+    assert doctor.link(if_missing=True) == 0
+    assert not (home / ".local/bin/board").exists()
+
+
+def test_doctor_says_when_the_link_is_not_on_path(home, monkeypatch):
+    fake_plugin(home, "0.5.3")
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    doctor.link(if_missing=True)
+    assert any("not on PATH" in p for p in doctor.findings(None))

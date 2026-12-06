@@ -5,6 +5,14 @@ All notable changes to boardkit are recorded here. Releases follow
 
 ## Unreleased
 
+### Features
+- `board` now works in your own terminal too. When Claude Code starts, the
+  plugin writes a version-free `~/.local/bin/board` that runs the plugin's
+  newest release and follows its updates. It never replaces a `board` that is
+  already there or elsewhere on PATH. `board self link` writes it by hand;
+  `board doctor` says when `~/.local/bin` is not on PATH and does not count
+  the link as a second `board`.
+
 ## 0.5.4 — 2026-12-06
 
 ### Fixes

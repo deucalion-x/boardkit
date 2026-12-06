@@ -66,6 +66,7 @@ Reads answer from the local store; only the sync verbs touch GitHub.
                              name skill copies a repository should delete
   board doctor               which `board` runs and which skills agents read
   board self update [v]      reinstall a release made by install.sh
+  board self link            put the plugin's board on your own terminal's PATH
   board --version            which boardkit is installed
 """
 from __future__ import annotations
@@ -166,6 +167,8 @@ def dispatch(command: str, args: list[str], as_me: bool = False) -> int:
             repo = None
         return doctor.report(repo)
     if command == "self":
+        if args[:1] == ["link"]:
+            return doctor.link(if_missing="--if-missing" in args)
         if args[:1] != ["update"]:
             return usage()
         return doctor.update(args[1:])

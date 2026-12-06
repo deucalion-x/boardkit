@@ -68,6 +68,12 @@ def test_the_session_hook_puts_board_on_path(tmp_path):
     assert found.stdout.split("\n")[:2] == [str(board), "1"]
 
 
+def test_the_session_hook_offers_the_terminal_link():
+    """Only if missing: `self link --if-missing` writes nothing over a board."""
+    (hook,) = manifest_hooks()
+    assert "self link --if-missing" in hook
+
+
 def manifest_hooks() -> list[str]:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]
     return [h["command"] for group in hooks["SessionStart"] for h in group["hooks"]]
