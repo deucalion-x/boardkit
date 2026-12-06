@@ -5,6 +5,8 @@ All notable changes to boardkit are recorded here. Releases follow
 
 ## Unreleased
 
+## 0.5.4 — 2026-12-06
+
 ### Fixes
 - `board auth login` shows its code and link at once when an agent runs it.
   The line was buffered when stdout is not a terminal, so the agent waited
