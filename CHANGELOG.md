@@ -5,6 +5,8 @@ All notable changes to boardkit are recorded here. Releases follow
 
 ## Unreleased
 
+## 0.5.5 — 2026-12-06
+
 ### Features
 - `board` now works in your own terminal too. When Claude Code starts, the
   plugin writes a version-free `~/.local/bin/board` that runs the plugin's
