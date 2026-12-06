@@ -34,6 +34,11 @@ In Claude Code, once per machine:
 /plugin install boardkit@boardkit
 ```
 
+Install it through one marketplace only. An organisation that lists boardkit
+in its own marketplace (as `novatix-skills` does) should install it from there
+instead, and not also from `deucalion-x/boardkit`: two installs shadow each
+other, and the older `board` may be the one that runs.
+
 That is all. The plugin carries the `board` and `board-admin` skills and the
 `board` command they run, at one version. The first `board` sets itself up —
 it fetches boardkit at the plugin's version, and `uv` and `gh` if the machine
@@ -62,6 +67,17 @@ together; `bash ~/.local/share/boardkit/install.sh --uninstall` removes both.
 disagrees: two `board` commands on PATH, skills written by another release,
 repository copies the plugin already carries. `board` itself mentions these
 on stderr once a day, so an agent hears about them too.
+
+## Joining a board that already exists
+
+When the repository already has its board and app, and you are new on the
+machine:
+
+1. Install the plugin (see [Install](#install)).
+2. Open the repository in Claude Code and ask it to set up the board. It runs
+   `board auth login` and shows you a code and a link.
+3. Open the link, enter the code, approve. Claude syncs the board, and you
+   are done.
 
 ## Getting started
 

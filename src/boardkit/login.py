@@ -157,7 +157,7 @@ def device_flow(app: str, again: str) -> dict | None:
         return None
     print(f"Enter this code on GitHub: {started['user_code']}\n"
           f"  {started['verification_uri']}\n"
-          f"Waiting for you to approve it…")
+          f"Waiting for you to approve it…", flush=True)
     webbrowser.open(started["verification_uri"])
     interval = int(started.get("interval", 5))
     deadline = time.time() + int(started.get("expires_in", 900))

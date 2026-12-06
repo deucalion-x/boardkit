@@ -112,8 +112,10 @@ def environment() -> dict[str, str] | None:
     token = token or stored(repo)
     if not token:
         raise Missing(
-            f"no GitHub credential for {repo}. Run `board auth login` to sign in "
-            f"through the boardkit app, or `board auth setup` for a token for this "
+            f"no GitHub credential for {repo}. Run `board auth login` yourself "
+            f"(an agent runs it in the background, not the user): it prints a code "
+            f"for the user to approve at https://github.com/login/device, once per "
+            f"machine. Or run `board auth setup` for a token for this "
             f"repository alone, or add --as-me to use your own gh login for "
             f"this command.")
     # `GH_TOKEN` outranks the stored login in `gh`, so the personal session

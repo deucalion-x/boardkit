@@ -19,6 +19,19 @@ In Claude Code the plugin puts `board` on PATH as a session starts. If
 `board` is not found, run `"${CLAUDE_PLUGIN_ROOT}/scripts/board"` in its
 place, with the same arguments.
 
+## Signing in, the first time on a machine
+
+When `board` says there is no GitHub credential, sign in for the user:
+
+1. Run `board auth login` in the background. It prints a code and
+   https://github.com/login/device at once, then waits for approval.
+2. Give the user the code and the link, and ask them to approve it there.
+   Only a person can; do not open or approve it yourself.
+3. When the login finishes, run `board sync` and carry on.
+
+If the code expires, run `board auth login` again. If it says the repository
+names no GitHub App, the board is not set up yet: that is `board-admin`'s work.
+
 ## Reads are free after the first, so ask as many as you need
 
 `board` answers from a snapshot on disk, so there is no reason to ration
