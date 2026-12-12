@@ -5,6 +5,8 @@ All notable changes to boardkit are recorded here. Releases follow
 
 ## Unreleased
 
+## 0.5.6 — 2026-12-12
+
 ### Fixes
 - A Claude Code session's `git` and `gh` stay on your own login. The plugin
   no longer makes them the coding identity in every session, which sent a
