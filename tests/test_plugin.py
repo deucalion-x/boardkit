@@ -56,16 +56,19 @@ def test_the_session_hook_puts_board_on_path(tmp_path):
     board = root / "scripts" / "board"
     board.parent.mkdir(parents=True)
     # A stand-in: the real launcher would fetch boardkit on first use.
-    board.write_text("#!/bin/sh\n[ \"$1 $2\" = 'auth agent-env' ] && echo 'export BOARDKIT_AGENT=1'\n")
+    board.write_text("#!/bin/sh\n")
     board.chmod(0o755)
     env_file = tmp_path / "env"
     env = {**os.environ, "CLAUDE_ENV_FILE": str(env_file), "CLAUDE_PLUGIN_ROOT": str(root)}
     subprocess.run(["bash", "-c", hook], env=env, check=True)
-    script = f"source '{env_file}'; command -v board; echo $BOARDKIT_AGENT"
+    script = f"source '{env_file}'; command -v board; type gh 2>&1; echo $GIT_CONFIG_COUNT"
     found = subprocess.run(["bash", "-c", script],
                            env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True,
                            check=True)
-    assert found.stdout.split("\n")[:2] == [str(board), "1"]
+    lines = found.stdout.split("\n")
+    assert lines[0] == str(board)
+    # git and gh stay the person's own: only `board` uses the board app.
+    assert "function" not in lines[1] and lines[2] == ""
 
 
 def test_the_session_hook_offers_the_terminal_link():

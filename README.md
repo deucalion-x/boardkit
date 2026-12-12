@@ -659,12 +659,10 @@ board auth app create --coding --owner <org>   # the browser creates the app
 board auth login --coding <client-id>
 ```
 
-In Claude Code, the plugin's SessionStart hook then gives each session's
-`git` and `gh` that identity (`board auth agent-env`), and leaves your own
-terminal as it was. Codex has no such hook: run it as
-`eval "$(board auth agent-env)"; codex` to give it the same `git` helper. A
-program that runs `gh` by itself does not get the coding token, and falls back
-to your own login — which, below, is not there to find.
+No session takes it on by itself: the plugin leaves `git` and `gh` on your
+own login, so a clone from another organisation works as it does in your
+terminal. To make a session's `git` and `gh` the coding identity, source
+`eval "$(board auth agent-env)"` in it first.
 
 ### Protecting the personal login
 

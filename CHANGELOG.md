@@ -5,6 +5,12 @@ All notable changes to boardkit are recorded here. Releases follow
 
 ## Unreleased
 
+### Fixes
+- A Claude Code session's `git` and `gh` stay on your own login. The plugin
+  no longer makes them the coding identity in every session, which sent a
+  clone from another organisation through the wrong account. Only `board`
+  uses the board app; `eval "$(board auth agent-env)"` still opts in.
+
 ## 0.5.5 — 2026-12-06
 
 ### Features
